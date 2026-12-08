@@ -3,12 +3,30 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Large Model Weights (Excluded per user request)
+# Large Model Weights
 *.pt
 *.pth
 *.pb
 *.onnx
+*.tflite
+*.weights
+*.h5
+*.pkl
 *.npy
+*.npz
+
+# Local Databases & Runtime Data
+*.db
+*.sqlite
+*.sqlite3
+feedback_data/
+temp_preprocessing/
+data/
+processed_output/
+benchmark_results/
+runs/
+results_refactored/
+web/models/
 
 # C extensions
 *.so
@@ -33,15 +51,25 @@ share/python-wheels/
 *.egg
 MANIFEST
 
+# Testing / Linting / Coverage
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
 # Environment
 .env
+.env.*
+!.env.example
 .venv
+.venv*/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
-.venv311/
 
 # React/Node/Expo
 node_modules/
@@ -50,6 +78,7 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 .expo/
+web/frontend/dist/
 
 # IDEs
 .vscode/
