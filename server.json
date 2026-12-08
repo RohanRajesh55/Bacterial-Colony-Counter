@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rohanrajesh55/bacterial-colony-counter",
+  "description": "Deterministic petri dish isolation, CFU counting, preprocessing, and YOLO label checks.",
+  "repository": {
+    "url": "https://github.com/RohanRajesh55/Bacterial-Colony-Counter",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "bacterial-colony-counter",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

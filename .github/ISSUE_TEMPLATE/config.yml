@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Integration & API Documentation
+    url: https://github.com/RohanRajesh55/Bacterial-Colony-Counter/blob/main/docs/INTEGRATION.md
+    about: Check CLI flags, API endpoints, and environment configuration before opening a question.

@@ -1,0 +1,56 @@
+name: Bug Report
+description: Report a reproducible bug in core preprocessing, colony counting, backend API, web UI, mobile app, or edge scripts.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please check existing issues first and provide clear reproduction details.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - core (preprocessing / dish detector / classic counter / CLI)
+        - web/backend or cfu-counter-backend (FastAPI)
+        - web/frontend (React / Vite UI)
+        - mobile (Expo / React Native)
+        - cnn / yolo training scripts
+        - scripts (ONNX / TFLite / Raspberry Pi benchmarks)
+        - evals / CI / packaging
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: Clear summary of what happened vs what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, API payloads, or UI steps to reproduce the issue.
+      placeholder: |
+        1. Run `colony-counter count plate.png`
+        2. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - OS: macOS / Ubuntu / Raspberry Pi OS / Windows
+        - Python version:
+        - Node version:
+        - Model type used: yolo / cnn / classic
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or tracebacks
+      render: shell

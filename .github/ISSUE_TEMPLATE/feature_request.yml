@@ -1,0 +1,40 @@
+name: Feature Request
+description: Propose an enhancement to colony detection, preprocessing, web/mobile UI, or edge deployment tooling.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Target Component
+      options:
+        - core / CLI / MCP
+        - web/backend / API
+        - web/frontend (UI/UX)
+        - mobile app
+        - training / compression / Raspberry Pi scripts
+        - evals / documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What limitation, workflow bottleneck, or lab use case does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Concrete API, UI, CLI, or algorithm behavior you would like to add.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How should reviewers and automated tests verify this feature?
+      placeholder: |
+        - [ ] Unit / parity tests pass offline
+        - [ ] Docs updated

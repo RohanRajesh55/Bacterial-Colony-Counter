@@ -1,0 +1,124 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bacterial-colony-counter"
+version = "1.0.0"
+description = "Automated bacterial colony (CFU) preprocessing, detection, counting, and species classification toolkit."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Rohan Rajesh" }]
+keywords = [
+  "microbiology",
+  "colony-counter",
+  "cfu",
+  "bioimage-analysis",
+  "opencv",
+  "yolov8",
+  "pytorch",
+  "edge-ai",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+  "numpy>=1.24.0",
+  "opencv-python-headless>=4.8.0",
+  "Pillow>=9.0.0",
+  "tqdm>=4.65.0",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+backend = [
+  "fastapi>=0.100.0",
+  "uvicorn[standard]>=0.23.0",
+  "python-multipart>=0.0.6",
+  "pydantic-settings>=2.0.0",
+  "python-dotenv>=1.0.0",
+  "sqlalchemy>=2.0.0",
+  "fpdf2>=2.7.0",
+]
+ml = [
+  "torch>=2.0.0",
+  "torchvision>=0.15.0",
+  "ultralytics>=8.0.0",
+  "albumentations>=1.3.0",
+  "scikit-learn>=1.3.0",
+  "pandas>=2.0.0",
+  "timm>=0.9.0",
+]
+edge = [
+  "onnxruntime>=1.16.0",
+  "psutil>=5.9.0",
+]
+mcp = [
+  "mcp>=1.0.0",
+]
+dev = [
+  "pytest>=8.0.0",
+  "pytest-cov>=5.0.0",
+  "httpx>=0.24.0",
+  "ruff>=0.6.0",
+  "mypy>=1.10.0",
+  "build>=1.2.0",
+]
+
+[project.scripts]
+colony-counter = "core.cli:main"
+colony-counter-mcp = "core.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/RohanRajesh55/Bacterial-Colony-Counter"
+Repository = "https://github.com/RohanRajesh55/Bacterial-Colony-Counter"
+Issues = "https://github.com/RohanRajesh55/Bacterial-Colony-Counter/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["core"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/core",
+  "/evals",
+  "/skills",
+  "/tests",
+  "/README.md",
+  "/LICENSE",
+  "/pyproject.toml",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = [
+  "web/frontend/node_modules",
+  "mobile/node_modules",
+  "yolo/preprocessing_pipeline.ipynb",
+  ".venv",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+files = ["core"]
