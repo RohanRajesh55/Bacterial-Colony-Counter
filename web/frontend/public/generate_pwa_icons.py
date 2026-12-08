@@ -1,28 +1,39 @@
+"""Generate PWA icon variants from public/logo.jpeg."""
 
+from pathlib import Path
+import sys
 from PIL import Image
-import os
 
-source_path = r"c:\Bacterial colony counter\web\frontend\public\logo.jpeg"
-output_dir = r"c:\Bacterial colony counter\web\frontend\public"
 
-if not os.path.exists(source_path):
-    print(f"Error: Source file {source_path} not found.")
-    exit(1)
+def main() -> int:
+    output_dir = Path(__file__).resolve().parent
+    source_path = output_dir / "logo.jpeg"
 
-img = Image.open(source_path)
+    if not source_path.exists():
+        print(f"Error: Source file {source_path} not found.", file=sys.stderr)
+        return 1
 
-# Generate PWA icons
-sizes = [
-    (192, 192, "pwa-192x192.png"),
-    (512, 512, "pwa-512x512.png"),
-    (180, 180, "apple-touch-icon.png")
-]
+    img = Image.open(source_path)
 
-for w, h, name in sizes:
-    resized_img = img.resize((w, h), Image.Resampling.LANCZOS)
-    resized_img.save(os.path.join(output_dir, name))
-    print(f"Generated {name}")
+    sizes = [
+        (192, 192, "pwa-192x192.png"),
+        (512, 512, "pwa-512x512.png"),
+        (180, 180, "apple-touch-icon.png"),
+    ]
 
-# Generate favicon.ico (multi-size)
-img.save(os.path.join(output_dir, "favicon.ico"), format='ICO', sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
-print("Generated favicon.ico")
+    for w, h, name in sizes:
+        resized_img = img.resize((w, h), Image.Resampling.LANCZOS)
+        resized_img.save(output_dir / name)
+        print(f"Generated {name}")
+
+    img.save(
+        output_dir / "favicon.ico",
+        format="ICO",
+        sizes=[(16, 16), (32, 32), (48, 48), (64, 64)],
+    )
+    print("Generated favicon.ico")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

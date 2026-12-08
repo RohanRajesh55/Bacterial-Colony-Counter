@@ -1,58 +1,52 @@
-"""Export TFLite only from the FP32 .pt model."""
+"""Export an FP16 TFLite model from an FP32 YOLOv8 .pt checkpoint."""
+
+import argparse
 import os
+from pathlib import Path
 import shutil
 
-OUT_DIR = r"C:\Bacterial colony counter\paper_assets\models\clean_suite_final"
-FP32_PT = os.path.join(OUT_DIR, "best1_fp32.pt")
 
-# Cleanup leftover temps from cancelled run
-for item in os.listdir(OUT_DIR):
-    full = os.path.join(OUT_DIR, item)
-    if item.startswith("_tmp"):
-        if os.path.isdir(full):
-            shutil.rmtree(full, ignore_errors=True)
-        else:
-            os.remove(full)
-        print(f"Cleaned up: {item}")
+def export_tflite(model_path: Path, output_dir: Path, imgsz: int = 832) -> int:
+    if not model_path.is_file():
+        print(f"Error: Model not found: {model_path}")
+        return 1
 
-from ultralytics import YOLO
+    output_dir.mkdir(parents=True, exist_ok=True)
+    from ultralytics import YOLO
 
-print("\nExporting TFLite...")
-tmp = os.path.join(OUT_DIR, "_tfl_src.pt")
-shutil.copy(FP32_PT, tmp)
+    tmp = output_dir / "_tfl_src.pt"
+    shutil.copy2(model_path, tmp)
 
-model = YOLO(tmp)
-model.export(format="tflite", half=True, imgsz=832)
+    try:
+        model = YOLO(str(tmp))
+        model.export(format="tflite", half=True, imgsz=imgsz)
 
-# Find the .tflite file
-tflite_found = None
-for root, dirs, files in os.walk(OUT_DIR):
-    for f in files:
-        if f.endswith(".tflite"):
-            tflite_found = os.path.join(root, f)
-            break
-    if tflite_found:
-        break
+        tflite_found = next(output_dir.rglob("*.tflite"), None)
+        if tflite_found is not None:
+            dst = output_dir / f"{model_path.stem}_fp16.tflite"
+            shutil.copy2(tflite_found, dst)
+            print(f"TFLite saved: {dst} ({dst.stat().st_size / 1024 / 1024:.2f} MB)")
+            return 0
 
-if tflite_found:
-    dst = os.path.join(OUT_DIR, "best1_fp16.tflite")
-    shutil.copy(tflite_found, dst)
-    print(f"\n✅ TFLite saved: {dst} ({os.path.getsize(dst)/1024/1024:.2f} MB)")
-else:
-    print("\n❌ No .tflite file found!")
+        print("No .tflite file was produced.")
+        return 1
+    finally:
+        for item in output_dir.iterdir():
+            if item.name.startswith("_tfl"):
+                if item.is_dir():
+                    shutil.rmtree(item, ignore_errors=True)
+                elif item.suffix != ".tflite":
+                    os.remove(item)
 
-# Cleanup
-for item in os.listdir(OUT_DIR):
-    full = os.path.join(OUT_DIR, item)
-    if item.startswith("_tfl"):
-        if os.path.isdir(full):
-            shutil.rmtree(full, ignore_errors=True)
-        elif not item.endswith(".tflite"):
-            os.remove(full)
 
-# Final listing
-print("\n=== FINAL MODEL SUITE ===")
-for f in sorted(os.listdir(OUT_DIR)):
-    full = os.path.join(OUT_DIR, f)
-    if os.path.isfile(full):
-        print(f"  {f:40s}  {os.path.getsize(full)/1024/1024:8.2f} MB")
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Export YOLO .pt weights to FP16 TFLite.")
+    parser.add_argument("--model", type=Path, required=True, help="Source FP32 .pt path")
+    parser.add_argument("--output-dir", type=Path, default=Path("exported_models"), help="Output directory")
+    parser.add_argument("--imgsz", type=int, default=832, help="Export image size")
+    args = parser.parse_args()
+    return export_tflite(args.model, args.output_dir, imgsz=args.imgsz)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

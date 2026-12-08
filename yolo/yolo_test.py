@@ -10,36 +10,22 @@ from PIL import Image, ImageDraw, ImageFont
 
 # ===================================================================
 # --- CONFIGURATION ---
-# Edit the paths and settings below
+# Default values; override via CLI flags when invoking this script.
 # ===================================================================
 
-# --- Mode 1: Full Validation Report ---
-# Directory for full validation reports (metrics, images, CSV)
 FULL_REPORT_OUTPUT_DIR = "runs/full_validation_report"
-# Path to the image folder for the full report
-SOURCE_PATH = "/home/ashwin/projects/Bacteria_colony_detection/yolo_data/images/val"
-# Path to the corresponding label folder
-LABELS_PATH = "/home/ashwin/projects/Bacteria_colony_detection/yolo_data/labels/val"
-
-# --- Mode 2: Single External Image Test ---
-# To run this mode, simply provide a path to an image below.
-# To run the full report instead, set this to: None
+SOURCE_PATH = "dataset/images/val"
+LABELS_PATH = "dataset/labels/val"
 TEST_IMAGE_PATH = None
-# Example: TEST_IMAGE_PATH = "/home/ashwin/Pictures/new_plate_image.jpg"
-
-# Directory for single image test results
 SINGLE_IMAGE_OUTPUT_DIR = "runs/single_image_tests"
 
-
-# --- General Settings ---
-WEIGHTS_PATH = "runs/colony_yolo/yolov8m_optimized_run2/weights/best.pt"
-DATA_YAML_PATH = "/home/ashwin/projects/Bacteria_colony_detection/yolo_data/data.yaml"
+WEIGHTS_PATH = "runs/colony_yolo/weights/best.pt"
+DATA_YAML_PATH = "yolo/data.yaml"
 CONF_THRESHOLD = 0.40
 IMG_SIZE = 1024
 BATCH_SIZE = 16
 FONT_SIZE = 200
-COUNT_ACCURACY_BUFFERS = [#(25, 1), (100, 5), 
-    (float('inf'), 10)]
+COUNT_ACCURACY_BUFFERS = [(float('inf'), 10)]
 
 # ===================================================================
 # --- SCRIPT LOGIC (No need to edit below this line) ---
@@ -239,20 +225,36 @@ class YOLOReportGenerator:
             logging.info(f"Overall mAP50-95              : {metrics.box.map:.3f}")
 
 if __name__ == "__main__":
-    # Determine mode based on TEST_IMAGE_PATH
-    mode = 'single_test' if TEST_IMAGE_PATH else 'full_report'
-    
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Evaluate YOLOv8 colony detection and generate reports.")
+    parser.add_argument("--weights", default=WEIGHTS_PATH, help="Path to YOLO .pt weights")
+    parser.add_argument("--data", default=DATA_YAML_PATH, help="Path to data.yaml")
+    parser.add_argument("--source", default=SOURCE_PATH, help="Validation images directory")
+    parser.add_argument("--labels", default=LABELS_PATH, help="Validation labels directory")
+    parser.add_argument("--image", default=TEST_IMAGE_PATH, help="Optional single image for inference")
+    parser.add_argument("--output", default=None, help="Output report directory")
+    parser.add_argument("--conf", type=float, default=CONF_THRESHOLD, help="Confidence threshold")
+    parser.add_argument("--imgsz", type=int, default=IMG_SIZE, help="Inference image size")
+    parser.add_argument("--batch", type=int, default=BATCH_SIZE, help="Validation batch size")
+    cli = parser.parse_args()
+
+    mode = 'single_test' if cli.image else 'full_report'
     config = {
-        'weights_path': WEIGHTS_PATH, 'data_yaml_path': DATA_YAML_PATH,
-        'source_path': SOURCE_PATH, 'labels_path': LABELS_PATH,
-        'test_image_path': TEST_IMAGE_PATH,
-        'full_report_output_dir': FULL_REPORT_OUTPUT_DIR,
-        'single_image_output_dir': SINGLE_IMAGE_OUTPUT_DIR,
-        'conf_threshold': CONF_THRESHOLD, 'imgsz': IMG_SIZE,
-        'batch': BATCH_SIZE, 'font_size': FONT_SIZE,
-        'count_accuracy_buffers': COUNT_ACCURACY_BUFFERS
+        'weights_path': cli.weights,
+        'data_yaml_path': cli.data,
+        'source_path': cli.source,
+        'labels_path': cli.labels,
+        'test_image_path': cli.image,
+        'full_report_output_dir': cli.output or FULL_REPORT_OUTPUT_DIR,
+        'single_image_output_dir': cli.output or SINGLE_IMAGE_OUTPUT_DIR,
+        'conf_threshold': cli.conf,
+        'imgsz': cli.imgsz,
+        'batch': cli.batch,
+        'font_size': FONT_SIZE,
+        'count_accuracy_buffers': COUNT_ACCURACY_BUFFERS,
     }
-    
+
     try:
         report_generator = YOLOReportGenerator(mode=mode, **config)
         report_generator.run()

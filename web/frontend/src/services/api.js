@@ -1,11 +1,17 @@
-// Hardcoded backend URL for confirmed connectivity
-const API_BASE = "http://localhost:8000/api";
+// Centralized backend URL configuration
+// Uses VITE_API_URL when configured, localhost:8000 in dev, and relative /api in production.
+const rawApiUrl = (import.meta.env.VITE_API_URL || "").trim();
+export const API_BASE = rawApiUrl
+  ? rawApiUrl.replace(/\/+$/, "")
+  : import.meta.env.DEV
+    ? "http://localhost:8000/api"
+    : "/api";
 
 /**
  * Predict colonies in an uploaded image
  * @param {File} imageFile - The image file to analyze
- * @param {string} modelType - 'cnn' or 'yolo'
- * @param {boolean} showBoxes - Whether to draw bounding boxes (YOLO only)
+ * @param {string} modelType - 'cnn', 'yolo', or 'classic'
+ * @param {boolean} showBoxes - Whether to draw bounding boxes (YOLO/Classic)
  * @param {number} confidenceThreshold - Confidence threshold for YOLO (0.1-0.9)
  * @returns {Promise<Object>} Prediction result
  */
@@ -41,7 +47,13 @@ export async function predictColonies(
  * @returns {Promise<Object>} Health status
  */
 export async function checkHealth() {
-  const response = await fetch(`${API_BASE.replace("/api", "")}/health`);
+  const baseRoot = API_BASE.endsWith("/api")
+    ? API_BASE.slice(0, -4)
+    : API_BASE;
+  const response = await fetch(`${baseRoot}/health`);
+  if (!response.ok) {
+    throw new Error(`Health check failed (${response.status})`);
+  }
   return response.json();
 }
 

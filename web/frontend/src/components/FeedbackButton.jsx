@@ -1,6 +1,5 @@
 import { useState } from 'react';
-
-const API_BASE = import.meta.env.DEV ? 'http://localhost:8000/api' : '/api';
+import { API_BASE } from '../services/api';
 
 function FeedbackButton({ result, imageFile }) {
   const [showModal, setShowModal] = useState(false);

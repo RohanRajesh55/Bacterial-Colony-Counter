@@ -75,18 +75,22 @@ function Analyzer() {
     const fileList = Array.isArray(files) ? files : [files];
     setSelectedFiles(fileList);
 
-    if (fileList.length > 0) {
-      setSelectedFile(fileList[0]);
-      setPreviewUrl(URL.createObjectURL(fileList[0]));
-    } else {
-      setSelectedFile(null);
-      setPreviewUrl(null);
-    }
+    setPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return fileList.length > 0 ? URL.createObjectURL(fileList[0]) : null;
+    });
+    setSelectedFile(fileList.length > 0 ? fileList[0] : null);
     setResult(null);
     setBatchResults([]);
     setCurrentResultIndex(0);
     setError(null);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const handleAnalyze = async () => {
     if (selectedFiles.length === 0) return;
@@ -168,6 +172,7 @@ function Analyzer() {
     } catch (err) {
       setError(err.message || "Failed to connect to server");
     } finally {
+      clearInterval(timerInterval);
       setLoading(false);
     }
   };
@@ -175,7 +180,10 @@ function Analyzer() {
   const handleReset = () => {
     setSelectedFiles([]);
     setSelectedFile(null);
-    setPreviewUrl(null);
+    setPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
     setResult(null);
     setBatchResults([]);
     setCurrentResultIndex(0);
@@ -200,7 +208,9 @@ function Analyzer() {
   const downloadAnnotatedImage = () => {
     if (result?.annotated_image) {
       const link = document.createElement("a");
-      link.href = `data:image/jpeg;base64,${result.annotated_image}`;
+      link.href = result.annotated_image.startsWith("data:image")
+        ? result.annotated_image
+        : `data:image/jpeg;base64,${result.annotated_image}`;
       link.download = `cfu-detection-${Date.now()}.jpg`;
       link.click();
     }
@@ -218,14 +228,18 @@ function Analyzer() {
       ["Date", new Date().toISOString()],
     ];
 
-    if (result.class_counts) {
+    if (Array.isArray(result.class_counts)) {
+      result.class_counts.forEach((cls) => {
+        rows.push([`Class: ${cls.name}`, cls.count]);
+      });
+    } else if (result.class_counts) {
       Object.entries(result.class_counts).forEach(([cls, count]) => {
         rows.push([`Class: ${cls}`, count]);
       });
     }
 
     const csvContent = [headers, ...rows]
-      .map((row) => row.join(","))
+      .map((row) => row.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
       .join("\n");
     const blob = new Blob([csvContent], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -299,7 +313,7 @@ function Analyzer() {
             <ModelSelector modelType={modelType} onModelChange={setModelType} />
           </div>
 
-          {modelType === "yolo" && (
+          {(modelType === "yolo" || modelType === "classic") && (
             <div className="toggle-container">
               <div
                 className={`toggle ${showBoxes ? "active" : ""}`}

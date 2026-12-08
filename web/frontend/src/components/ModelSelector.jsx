@@ -2,6 +2,18 @@ function ModelSelector({ modelType, onModelChange }) {
   return (
     <div className="model-selector">
       <div
+        className={`model-option ${modelType === "yolo" ? "selected" : ""}`}
+        onClick={() => onModelChange("yolo")}
+      >
+        <h3>YOLO</h3>
+        <p>
+          Object detection
+          <br />
+          Bounding boxes + Classes
+        </p>
+      </div>
+
+      <div
         className={`model-option ${modelType === "cnn" ? "selected" : ""}`}
         onClick={() => onModelChange("cnn")}
       >
@@ -14,14 +26,14 @@ function ModelSelector({ modelType, onModelChange }) {
       </div>
 
       <div
-        className={`model-option ${modelType === "yolo" ? "selected" : ""}`}
-        onClick={() => onModelChange("yolo")}
+        className={`model-option ${modelType === "classic" ? "selected" : ""}`}
+        onClick={() => onModelChange("classic")}
       >
-        <h3>YOLO</h3>
+        <h3>Classic CV</h3>
         <p>
-          Object detection
+          Offline OpenCV baseline
           <br />
-          Bounding boxes + Classes
+          Zero-weight colony count
         </p>
       </div>
     </div>

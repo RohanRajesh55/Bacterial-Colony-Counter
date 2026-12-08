@@ -22,11 +22,11 @@ import pandas as pd
 import psutil
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-MODELS_ROOT = Path(r"/home/syntech/yolo/paper_assets/models_new")
-CSV_REFERENCE = Path(r"/home/syntech/yolo/paper_assets/results/per_image_results.csv")
-IMAGES_DIR = Path(r"/home/syntech/yolo/val")
-ANNOTATIONS_DIR = Path(r"/home/syntech/yolo/val_annotations")
-OUTPUT_DIR = Path(r"/home/syntech/yolo/paper_assets/results/Results_new")
+MODELS_ROOT = Path(os.getenv("BENCHMARK_MODELS_ROOT", "paper_assets/models_new"))
+CSV_REFERENCE = Path(os.getenv("BENCHMARK_CSV_REFERENCE", "paper_assets/results/per_image_results.csv"))
+IMAGES_DIR = Path(os.getenv("BENCHMARK_IMAGES_DIR", "images"))
+ANNOTATIONS_DIR = Path(os.getenv("BENCHMARK_ANNOTATIONS_DIR", "annotations"))
+OUTPUT_DIR = Path(os.getenv("BENCHMARK_OUTPUT_DIR", "benchmark_results/int8_static_qdq"))
 
 CHECKPOINT_FILE = OUTPUT_DIR / "_checkpoint_best1_int8_static_qdq.json"
 LOG_FILE = OUTPUT_DIR / "best1_int8_static_qdq.log"
@@ -279,9 +279,8 @@ def locate_model_fallback(model_path: Path) -> Path | None:
     is not compatible.
     """
     pt_candidates = [
-        model_path.with_name("int8 (1).pt"),
-        model_path.parent / "int8 (1).pt",
-        Path(r"c:\Bacterial colony counter\rasp_test\int8 (1).pt"),
+        model_path.with_name("int8.pt"),
+        model_path.parent / "int8.pt",
     ]
     for candidate in pt_candidates:
         if candidate.exists():

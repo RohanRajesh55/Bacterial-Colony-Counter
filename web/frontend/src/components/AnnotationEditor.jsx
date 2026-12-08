@@ -232,8 +232,9 @@ function AnnotationEditor({ imageUrl, initialBoxes = [], onSave, onCancel }) {
             x: e.clientX - dragStart.x,
             y: e.clientY - dragStart.y
         });
-      } else {
+      } else if (imgRef.current) {
         // Hover Detection
+        const rect = imgRef.current.getBoundingClientRect();
         const mouseX = (e.clientX - rect.left) / rect.width * imgSize.w;
         const mouseY = (e.clientY - rect.top) / rect.height * imgSize.h;
         

@@ -22,11 +22,11 @@ import psutil
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from ultralytics import YOLO
 
-MODELS_ROOT = Path("/home/syntech/yolo/paper_assets/models_new")
-CSV_REFERENCE = Path("/home/syntech/yolo/paper_assets/results/per_image_results.csv")
-IMAGES_DIR = Path("/home/syntech/yolo/val")
-ANNOTATIONS_DIR = Path("/home/syntech/yolo/val_annotations")
-OUTPUT_DIR = Path("/home/syntech/yolo/paper_assets/results/Results_onnx_only")
+MODELS_ROOT = Path(os.getenv("BENCHMARK_MODELS_ROOT", "paper_assets/models_new"))
+CSV_REFERENCE = Path(os.getenv("BENCHMARK_CSV_REFERENCE", "paper_assets/results/per_image_results.csv"))
+IMAGES_DIR = Path(os.getenv("BENCHMARK_IMAGES_DIR", "images"))
+ANNOTATIONS_DIR = Path(os.getenv("BENCHMARK_ANNOTATIONS_DIR", "annotations"))
+OUTPUT_DIR = Path(os.getenv("BENCHMARK_OUTPUT_DIR", "benchmark_results/onnx_only"))
 
 CHECKPOINT_FILE = OUTPUT_DIR / "_checkpoint_onnx_models.json"
 LOG_FILE = OUTPUT_DIR / "onnx_models_benchmark.log"

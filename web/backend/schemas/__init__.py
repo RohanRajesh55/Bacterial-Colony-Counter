@@ -1,1 +1,3 @@
-from .prediction import PredictionResponse, ClassCount
+from .prediction import ClassCount, PredictionResponse
+
+__all__ = ["PredictionResponse", "ClassCount"]

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getHistory, deleteHistory } from '../services/api';
+import { downloadPDF, csvEscape } from '../utils/export';
 
 function History() {
   const [history, setHistory] = useState([]);
@@ -84,7 +85,7 @@ function History() {
       entry.confidenceThreshold ? `${(entry.confidenceThreshold * 100).toFixed(0)}%` : '40%'
     ]);
     
-    const csvContent = [headers, ...rows].map(row => row.join(',')).join('\n');
+    const csvContent = [headers, ...rows].map(row => row.map(csvEscape).join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -278,7 +279,7 @@ function History() {
                 </div>
                 <button 
                   className="btn btn-secondary btn-sm"
-                  onClick={() => window.open(`/api/reports/${selectedEntry.id}/pdf`, '_blank')}
+                  onClick={() => downloadPDF(selectedEntry.id)}
                   title="Download PDF Report"
                 >
                   <svg style={{ width: 14, height: 14, marginRight: 6 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

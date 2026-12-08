@@ -28,6 +28,10 @@ export default defineConfig({
       }
     })
   ],
+  test: {
+    environment: "jsdom",
+    globals: true,
+  },
   server: {
     port: 3000,
     host: true,

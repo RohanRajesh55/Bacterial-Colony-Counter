@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-const API_BASE = import.meta.env.DEV ? 'http://localhost:8000/api' : '/api';
+import { API_BASE } from '../services/api';
 
 function AdminLogin() {
   const [password, setPassword] = useState('');

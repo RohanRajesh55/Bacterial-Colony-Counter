@@ -1,116 +1,97 @@
-import torch
-import torch.quantization
-from ultralytics import YOLO
+"""Export PyTorch YOLO weights to TorchScript, FP16 ONNX, and dynamic INT8 ONNX."""
+
+import argparse
 import os
-import sys
+from pathlib import Path
+import shutil
+import time
 
-def convert_models():
-    # Paths
-    model_path = r"C:\Bacterial colony counter\best1.pt"
-    output_dir = r"C:\Bacterial colony counter\test_output\models"
-    os.makedirs(output_dir, exist_ok=True)
 
+def convert_models(model_path: Path, output_dir: Path) -> int:
+    from ultralytics import YOLO
+
+    if not model_path.is_file():
+        print(f"Error: Model file not found: {model_path}")
+        return 1
+
+    output_dir.mkdir(parents=True, exist_ok=True)
     print(f"Loading original model from {model_path}...")
-    # Load as YOLO model
     try:
-        model = YOLO(model_path)
-    except Exception as e:
-        print(f"Error loading YOLO model: {e}")
-        return
+        model = YOLO(str(model_path))
+    except Exception as exc:
+        print(f"Error loading YOLO model: {exc}")
+        return 1
 
-    # 1. Save locally as Baseline (TorchScript or just copy .pt for consistency in sizing)
-    # Actually YOLO .pt is just a checkpoint. Let's export to TorchScript as "Baseline" for fair comparison 
-    # or just keep the .pt file. The user wants 'original'.
-    # We'll stick to .pt for original.
-    baseline_path = os.path.join(output_dir, "best1_original.pt")
-    # Just copying the file for isolation
-    with open(model_path, 'rb') as src, open(baseline_path, 'wb') as dst:
-        dst.write(src.read())
-    print(f"saved Original: {baseline_path}")
+    baseline_path = output_dir / f"{model_path.stem}_original.pt"
+    shutil.copy2(model_path, baseline_path)
+    print(f"Saved Original: {baseline_path}")
 
-    # 2. FP16 (Half Precision) - TorchScript
-    # Note: On CPU, half=True is ignored by Ultralytics for TorchScript.
-    print("Converting to TorchScript (Baseline/FP32 on CPU)...")
+    print("Converting to TorchScript (FP32)...")
     try:
-        # Ultralytics export
         fs_file = model.export(format="torchscript", half=False, optimize=False, int8=False)
-        
-        # Robust move
-        import shutil
-        import time
         if isinstance(fs_file, str) and os.path.exists(fs_file):
-             dest = os.path.join(output_dir, "best1_torchscript.pt")
-             # Retry loop for permission errors
-             for _ in range(3):
-                 try:
-                     if os.path.exists(dest): os.remove(dest)
-                     shutil.move(fs_file, dest)
-                     print(f"saved TorchScript: {dest}")
-                     break
-                 except PermissionError:
-                     time.sleep(1)
-                 except Exception as e:
-                     print(f"Move failed: {e}")
-                     break
-    except Exception as e:
-        print(f"Error creating TorchScript: {e}")
+            dest = output_dir / f"{model_path.stem}_torchscript.pt"
+            for _ in range(3):
+                try:
+                    if dest.exists():
+                        dest.unlink()
+                    shutil.move(fs_file, dest)
+                    print(f"Saved TorchScript: {dest}")
+                    break
+                except PermissionError:
+                    time.sleep(1)
+    except Exception as exc:
+        print(f"Error creating TorchScript: {exc}")
 
-
-    # 3. ONNX (FP16)
     print("Converting to ONNX (FP16)...")
     try:
-        # Export with simplify=False to avoid onnxslim install
-        # half=True works for ONNX on CPU (casts weights)
-        onnx_file = model.export(format="onnx", half=True, dynamic=True, simplify=False) 
-        
+        onnx_file = model.export(format="onnx", half=True, dynamic=True, simplify=False)
         if isinstance(onnx_file, str) and os.path.exists(onnx_file):
-             dest = os.path.join(output_dir, "best1_fp16.onnx")
-             if os.path.exists(dest): os.remove(dest)
-             os.rename(onnx_file, dest)
-             print(f"saved ONNX: {dest}")
-    except Exception as e:
-        print(f"Error creating ONNX: {e}")
+            dest = output_dir / f"{model_path.stem}_fp16.onnx"
+            if dest.exists():
+                dest.unlink()
+            shutil.move(onnx_file, dest)
+            print(f"Saved ONNX FP16: {dest}")
+    except Exception as exc:
+        print(f"Error creating ONNX FP16: {exc}")
 
-    # 4. INT8 (Dynamic Quantization)
-    # PyTorch Dynamic Quantization works best on nn.Linear/LSTM. YOLO is mostly Conv2d.
-    # Conv2d dynamic quant is not really supported well in standard torch.quantization.quantize_dynamic (it only does Linear/RNN).
-    # However, we can try Post-training static quantization with dummy data if we really wanted, 
-    # BUT user said "no sampledata" and "no original data".
-    # So we will try "Int8 TorchScript" export from Ultralytics if available (often requires data).
-    # If not, we will attempt ONNX Quantization specifically (Dynamic).
-    
     print("Converting to INT8 (ONNX Dynamic)...")
-    # We will use onnxruntime to quantize the ONNX model we just made.
     try:
-        import onnx
-        from onnxruntime.quantization import quantize_dynamic, QuantType
-        
-        onnx_input = os.path.join(output_dir, "best1_fp16.onnx") # Use the fp16 or create a fp32 onnx for int8? 
-        # Usually better to quantize from FP32.
-        
-        # generate fp32 onnx first
+        from onnxruntime.quantization import QuantType, quantize_dynamic
+
         onnx_fp32 = model.export(format="onnx", half=False, dynamic=True)
         if isinstance(onnx_fp32, str) and os.path.exists(onnx_fp32):
-             onnx_fp32_path = os.path.join(output_dir, "best1_fp32_temp.onnx")
-             if os.path.exists(onnx_fp32_path): os.remove(onnx_fp32_path)
-             os.rename(onnx_fp32, onnx_fp32_path)
-             
-             onnx_int8_path = os.path.join(output_dir, "best1_int8_dynamic.onnx")
-             quantize_dynamic(
-                 onnx_fp32_path,
-                 onnx_int8_path,
-                 weight_type=QuantType.QUInt8
-             )
-             print(f"saved ONNX INT8 (Dynamic): {onnx_int8_path}")
-             
-             # cleanup temp
-             if os.path.exists(onnx_fp32_path):
-                 os.remove(onnx_fp32_path)
-                 
+            onnx_fp32_path = output_dir / f"{model_path.stem}_fp32_temp.onnx"
+            if onnx_fp32_path.exists():
+                onnx_fp32_path.unlink()
+            shutil.move(onnx_fp32, onnx_fp32_path)
+
+            onnx_int8_path = output_dir / f"{model_path.stem}_int8_dynamic.onnx"
+            quantize_dynamic(
+                str(onnx_fp32_path),
+                str(onnx_int8_path),
+                weight_type=QuantType.QUInt8,
+            )
+            print(f"Saved ONNX INT8 (Dynamic): {onnx_int8_path}")
+            if onnx_fp32_path.exists():
+                onnx_fp32_path.unlink()
     except ImportError:
-        print("onnxruntime or onnx not installed. Skipping INT8 ONNX.")
-    except Exception as e:
-        print(f"Error creating INT8 ONNX: {e}")
+        print("onnxruntime not installed. Skipping INT8 ONNX.")
+    except Exception as exc:
+        print(f"Error creating INT8 ONNX: {exc}")
+
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Convert YOLO weights to edge formats.")
+    parser.add_argument("--model", type=Path, default=Path("best.pt"), help="Path to YOLO .pt model")
+    parser.add_argument(
+        "--output-dir", type=Path, default=Path("exported_models"), help="Output directory"
+    )
+    args = parser.parse_args()
+    return convert_models(args.model, args.output_dir)
+
 
 if __name__ == "__main__":
-    convert_models()
+    raise SystemExit(main())

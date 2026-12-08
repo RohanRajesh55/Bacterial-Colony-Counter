@@ -1,13 +1,12 @@
 # ===================================================================
 # YOLOv8 Training Configuration File
-# Updated for local Windows development
 # ===================================================================
 
 # -------------------
 # DATASET & CLASS SETTINGS
 # -------------------
-# Update these paths to point to your dataset location
-path: C:/Bacterial colony counter/yolo/dataset
+# Path to dataset root (relative to working directory or override via YOLO args)
+path: ./dataset
 train: images/train
 val: images/val
 

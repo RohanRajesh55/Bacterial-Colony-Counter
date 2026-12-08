@@ -248,7 +248,8 @@ def train_one_epoch(model: nn.Module, loader: DataLoader, optimizer: optim.Optim
         optimizer.zero_grad(set_to_none=True)
 
         # Automatic Mixed Precision for performance
-        with torch.cuda.amp.autocast(device_type=device, enabled=(scaler is not None)):
+        amp_device = "cuda" if "cuda" in str(device) else "cpu"
+        with torch.amp.autocast(device_type=amp_device, enabled=(scaler is not None)):
             pred_count, pred_class_logits = model(images)
             loss_c = loss_count_fn(pred_count, counts)
             loss_cl = loss_class_fn(pred_class_logits, classes)
@@ -368,7 +369,7 @@ def run_training(cfg: Dict[str, Any]):
     loss_class = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=cfg["label_smoothing"])
     optimizer = optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     scheduler = optim.lr_scheduler.OneCycleLR(optimizer, max_lr=cfg["lr"], steps_per_epoch=len(train_loader), epochs=cfg["epochs"], pct_start=0.1)
-    scaler = torch.cuda.amp.GradScaler() if cfg["device"] == "cuda" else None
+    scaler = torch.amp.GradScaler("cuda") if "cuda" in str(cfg["device"]) else None
 
     # 4. Main Training Loop
     best_mae = float('inf')
@@ -393,11 +394,11 @@ def run_training(cfg: Dict[str, Any]):
             torch.save({"epoch": epoch, "model_state": model.state_dict()}, ckpt_path)
             print(f"✔ New best model saved to {ckpt_path}")
 
-            # Keep only the top K checkpoints
+            # Keep only the top K checkpoints (lowest MAE first)
             best_ckpts.append(ckpt_path)
             best_ckpts = sorted(best_ckpts, key=lambda p: float(p.stem.split("_")[-1]))
             if len(best_ckpts) > cfg["save_top_k"]:
-                os.remove(best_ckpts.pop(0)) # Remove the worst of the best
+                os.remove(best_ckpts.pop()) # Remove the worst of the best
         else:
             epochs_no_improve += 1
             if epochs_no_improve >= cfg["patience_es"]:

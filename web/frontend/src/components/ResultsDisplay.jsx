@@ -49,23 +49,6 @@ function ResultsDisplay({
     heatmap_image,
   } = result;
 
-  // Debug logging
-  console.log("ResultsDisplay Result:", result);
-  console.log("ResultsDisplay Settings:", {
-    boxColor,
-    boxOpacity,
-    labName,
-    researcherName,
-  });
-  if (result.detections) {
-    console.log("Detections found:", result.detections.length);
-    if (result.detections.length > 0) {
-      console.log("Sample detection:", result.detections[0]);
-    }
-  } else {
-    console.log("No detections in result");
-  }
-
   // Calculate max count for bar scaling
   const maxCount = Math.max(...class_counts.map((c) => c.count), 1);
 
@@ -125,7 +108,7 @@ function ResultsDisplay({
       {class_counts.length > 0 && (
         <div className="class-distribution">
           <h3>Class Distribution</h3>
-          {class_counts
+          {[...class_counts]
             .sort((a, b) => b.count - a.count)
             .map((cls) => (
               <div key={cls.name} className="class-bar" data-class={cls.name}>

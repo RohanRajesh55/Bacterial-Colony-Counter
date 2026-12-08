@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AnnotationEditor from '../components/AnnotationEditor';
-
-
-const API_BASE = import.meta.env.DEV ? 'http://localhost:8000/api' : '/api';
+import { API_BASE } from '../services/api';
 
 function Admin() {
   const [feedbacks, setFeedbacks] = useState([]);

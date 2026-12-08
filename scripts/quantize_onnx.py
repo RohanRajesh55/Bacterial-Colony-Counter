@@ -1,16 +1,39 @@
-from onnxruntime.quantization import quantize_dynamic, QuantType
-import os
+"""Quantize an FP32 ONNX model to dynamic INT8 ONNX using onnxruntime."""
 
-fp32_onnx_path = r"C:\Bacterial colony counter\paper_assets\models\clean_suite_20260416\best1_fp32.onnx"
-int8_onnx_path = r"C:\Bacterial colony counter\paper_assets\models\clean_suite_20260416\best1_int8.onnx"
+import argparse
+from pathlib import Path
 
-print(f"Quantizing {fp32_onnx_path} to {int8_onnx_path}...")
-try:
-    quantize_dynamic(
-        model_input=fp32_onnx_path,
-        model_output=int8_onnx_path,
-        weight_type=QuantType.QUInt8
-    )
-    print(f"Success! Saved as Size: {os.path.getsize(int8_onnx_path)/1024/1024:.2f} MB")
-except Exception as e:
-    print(f"Failed: {e}")
+
+def quantize(input_path: Path, output_path: Path) -> int:
+    if not input_path.is_file():
+        print(f"Error: Input ONNX model not found: {input_path}")
+        return 1
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    print(f"Quantizing {input_path} -> {output_path}...")
+    try:
+        from onnxruntime.quantization import QuantType, quantize_dynamic
+
+        quantize_dynamic(
+            model_input=str(input_path),
+            model_output=str(output_path),
+            weight_type=QuantType.QUInt8,
+        )
+        size_mb = output_path.stat().st_size / (1024 * 1024)
+        print(f"Success! Saved {output_path} ({size_mb:.2f} MB)")
+        return 0
+    except Exception as exc:
+        print(f"Failed: {exc}")
+        return 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Dynamic INT8 quantization for ONNX models.")
+    parser.add_argument("--input", type=Path, required=True, help="Input FP32 ONNX model path")
+    parser.add_argument("--output", type=Path, required=True, help="Output INT8 ONNX model path")
+    args = parser.parse_args()
+    return quantize(args.input, args.output)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

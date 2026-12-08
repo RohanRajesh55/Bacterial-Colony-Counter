@@ -5,9 +5,9 @@ import { Platform } from 'react-native';
 // Example: 'http://192.168.1.5:8000'
 // 'http://10.0.2.2:8000' works for Android Emulator
 // 'http://localhost:8000' works for Web
-const BASE_URL = Platform.OS === 'web' 
-  ? 'http://localhost:8000' 
-  : 'http://10.0.2.2:8000'; 
+const BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL ||
+  (Platform.OS === 'web' ? 'http://localhost:8000' : 'http://10.0.2.2:8000');
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -16,8 +16,8 @@ const api = axios.create({
 
 export const checkServerConnection = async () => {
     try {
-        const response = await api.get('/docs'); // Simple check
-        return true;
+        const response = await api.get('/health');
+        return response.status === 200;
     } catch (error) {
         console.error("Server connection failed:", error);
         return false;

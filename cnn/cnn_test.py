@@ -150,15 +150,21 @@ def run_evaluation(results_dir):
     
     # Define paths to the model and its configuration file
     meta_path = os.path.join(results_dir, "training_metadata.json")
-    model_path = os.path.join(results_dir, "final_best.pth")
-    
+    model_path = os.path.join(results_dir, "final_best_model.pth")
+    if not os.path.exists(model_path):
+        model_path = os.path.join(results_dir, "final_best.pth")
+
     if not os.path.exists(meta_path) or not os.path.exists(model_path):
-        raise FileNotFoundError(f"Could not find 'training_metadata.json' and/or 'final_best.pth' in '{results_dir}'.")
-        
+        raise FileNotFoundError(
+            f"Could not find 'training_metadata.json' and/or model weights in '{results_dir}'."
+        )
+
     # Load the metadata to get the configuration used during training
     with open(meta_path, 'r') as f:
         meta = json.load(f)
-    cfg = meta['cfg']
+    cfg = meta.get('config') or meta.get('cfg')
+    if not cfg:
+        raise KeyError("Missing 'config' (or legacy 'cfg') key in training_metadata.json")
     class_list = meta['class_list']
     class_map = {c: i for i, c in enumerate(class_list)}
     num_classes = len(class_list)
@@ -181,7 +187,10 @@ def run_evaluation(results_dir):
         num_classes=num_classes
     )
     # Load the saved weights into the model
-    model.load_state_dict(torch.load(model_path, map_location=device))
+    state = torch.load(model_path, map_location=device, weights_only=True)
+    if isinstance(state, dict) and "model_state" in state:
+        state = state["model_state"]
+    model.load_state_dict(state)
     model.to(device)
     model.eval() # Set the model to evaluation mode
 

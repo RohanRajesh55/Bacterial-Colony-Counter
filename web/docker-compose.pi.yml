@@ -1,8 +1,6 @@
 # Raspberry Pi Docker Compose Configuration
 # Uses ARM64-compatible images and CPU-only inference
 
-version: '3.8'
-
 services:
   backend:
     build: 
