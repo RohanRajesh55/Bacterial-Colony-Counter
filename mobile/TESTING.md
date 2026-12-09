@@ -36,5 +36,6 @@ You can easily test the Bacterial Colony Counter app on your physical iPhone or 
 ## App Features to Try
 
 - **Dark Mode**: Go to **Settings** (Sidebar) -> enable **Dark Mode**. The entire app should switch to a dark Zinc theme.
+- **Model Sensitivity & Detection Model**: Go to **Settings** (Sidebar) -> **Analysis** and change **Model Sensitivity** (High/Medium/Low) and **Detection Model** (YOLO/CNN/Classic). Close and reopen the app — your choices should still be there, and uploads use them (High sends `confidence_threshold=0.25`, Medium `0.40`, Low `0.60`, plus the selected `model_type`).
 - **History**: Analyze a few images. Go to **History** to see your past results saved locally.
 - **Upload**: Use "Open Camera" to take a real photo of a petri dish!

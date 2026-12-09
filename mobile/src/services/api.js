@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { Platform } from 'react-native';
+import { loadSensitivity, loadModelType, thresholdForSensitivity } from './preferences';
 
 // REPLACE WITH YOUR COMPUTERS IP ADDRESS IF RUNNING ON PHYSICAL DEVICE
 // Example: 'http://192.168.1.5:8000'
@@ -45,8 +46,14 @@ export const uploadImage = async (imageUri) => {
       });
   }
   
+  // Read the user's saved detection preferences (Settings screen); fall
+  // back to the defaults when nothing is stored yet.
+  const sensitivity = await loadSensitivity();
+  const modelType = await loadModelType();
+
   // Add other parameters if needed (e.g., confidence threshold)
-  formData.append('confidence_threshold', '0.40');
+  formData.append('confidence_threshold', thresholdForSensitivity(sensitivity));
+  formData.append('model_type', modelType);
 
   try {
     const response = await api.post('/api/predict', formData, {
