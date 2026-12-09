@@ -62,7 +62,7 @@ colony-counter preprocess raw_images/ --output processed_output --workers 4
 
    Open `http://localhost:3000` (API docs at `http://localhost:8000/docs`).
 
-### 3. Docker Compose Deployment
+### 3. Docker Compose & Cloud Deployment (Render + Cloudflare Workers)
 
 ```bash
 cd web
@@ -71,6 +71,8 @@ docker compose up --build
 # Or for Raspberry Pi 4/5 (ARM64, 640px inference, memory limits):
 docker compose -f docker-compose.pi.yml up --build
 ```
+
+For hosted deployment, use the root [render.yaml](render.yaml) Blueprint (weightless `classic` FastAPI service on Render) paired with `web/frontend` static assets on Cloudflare Workers (`VITE_API_URL=https://<your-backend>.onrender.com/api`). See [Integration & Hosting Guide](docs/INTEGRATION.md#7-cloud-hosting-cloudflare-workers--render--docker-hosts).
 
 ### 4. Model Training & Edge Compression (Optional `[ml]` / `[edge]` Extras)
 

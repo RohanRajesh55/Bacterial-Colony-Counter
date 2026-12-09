@@ -1,0 +1,15 @@
+# Lightweight runtime dependencies for Render / low-memory CPU deployments
+# Runs FastAPI + deterministic Classic OpenCV colony counting cleanly within 512 MB RAM.
+# For full PyTorch/YOLOv8 inference with model weights, install requirements.txt instead.
+
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+python-multipart>=0.0.6
+opencv-python-headless>=4.8.0
+numpy>=1.24.0
+Pillow>=9.0.0
+tqdm>=4.65.0
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+sqlalchemy>=2.0.0
+fpdf2>=2.7.0

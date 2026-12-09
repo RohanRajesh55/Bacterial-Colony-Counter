@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { csvEscape } from "../utils/export";
 import { API_BASE } from "../services/api";
 import AccessGate from "../components/AccessGate";
 import ModelSelector from "../components/ModelSelector";
 import ResultsDisplay from "../components/ResultsDisplay";
+import Analyzer from "../pages/Analyzer";
 
 describe("Frontend utilities and API config", () => {
   it("csvEscape neutralizes formula prefixes and quotes commas", () => {
@@ -74,5 +76,40 @@ describe("ResultsDisplay", () => {
     expect(boxEl).toBeTruthy();
     expect(boxEl.style.left).toBe("10%");
     expect(boxEl.style.top).toBe("20%");
+  });
+});
+
+describe("Analyzer model fallback", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("defaults to Classic CV when backend /health reports YOLO unavailable", async () => {
+    const store = new Map([["tutorialSeen", "true"]]);
+    vi.stubGlobal("localStorage", {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        status: "healthy",
+        models: { cnn: "not found", yolo: "not found", classic: "loaded" },
+      }),
+    });
+
+    render(
+      <MemoryRouter>
+        <Analyzer />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      const classicCard = screen.getByText("Classic CV").closest(".model-option");
+      expect(classicCard?.className).toContain("selected");
+    });
   });
 });

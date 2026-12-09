@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: bacterial-colony-counter-api
+    runtime: python
+    plan: free
+    rootDir: web/backend
+    buildCommand: pip install --no-cache-dir -r requirements-render.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DEBUG
+        value: "false"
+      - key: DEVICE
+        value: "cpu"
+      - key: YOLO_IMG_SIZE
+        value: "640"
+      - key: RATE_LIMIT_RPM
+        value: "60"
+      # Set to your deployed frontend origin (comma-separated or JSON list)
+      - key: CORS_ORIGINS
+        value: "http://localhost:3000,http://localhost:5173"
+      # Optional: set in Render dashboard to enable /api/admin/* routes
+      - key: ADMIN_PASSWORD
+        sync: false

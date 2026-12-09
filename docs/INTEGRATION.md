@@ -139,7 +139,30 @@ Metadata and portable skill artifacts:
 - Skill bundle: [skills/colony-counter/SKILL.md](../skills/colony-counter/SKILL.md)
 - Local validator: `python scripts/validate_skill.py`
 
-## 7. Contributor & Testing Commands
+## 7. Cloud Hosting (Cloudflare Workers + Render / Docker Hosts)
+
+### Backend on Render (or Railway / Fly.io / Hugging Face Spaces)
+
+The repository ships a [render.yaml](../render.yaml) Blueprint targeting `web/backend/` using [requirements-render.txt](../web/backend/requirements-render.txt), which runs FastAPI + OpenCV (`classic` mode) comfortably inside Render's 512 MB free tier:
+
+1. Connect the GitHub repository in Render (**New -> Blueprint**) or create a Web Service with:
+   - **Root Directory:** `web/backend`
+   - **Build Command:** `pip install --no-cache-dir -r requirements-render.txt`
+   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/health`
+2. Set `CORS_ORIGINS` (comma-separated or JSON array) to your deployed frontend origin (for example `https://bacterial-colony-counter.<subdomain>.workers.dev`), and set `ADMIN_PASSWORD` only if you want admin routes enabled.
+3. To serve YOLOv8 (`best.pt`) or CNN (`final_best.pth`) weights in production, deploy via [web/backend/Dockerfile](../web/backend/Dockerfile) or [cfu-counter-backend/Dockerfile](../cfu-counter-backend/Dockerfile) (Hugging Face Spaces / Fly.io / Railway / Render Starter+ with persistent disk).
+
+### Frontend on Cloudflare Workers Static Assets
+
+1. Build the Vite SPA in `web/frontend/` with your live backend API URL:
+   ```bash
+   cd web/frontend
+   VITE_API_URL="https://<your-backend-host>/api" npm ci && VITE_API_URL="https://<your-backend-host>/api" npm run build
+   ```
+2. Deploy `web/frontend/dist` to Cloudflare Workers with SPA fallback (`not_found_handling: "single-page-application"`). When no YOLO weights are loaded on the backend, `/analyzer` automatically switches from YOLO to `Classic CV` based on `/health`.
+
+## 8. Contributor & Testing Commands
 
 ```bash
 ruff check core tests evals web/backend cfu-counter-backend scripts/validate_skill.py

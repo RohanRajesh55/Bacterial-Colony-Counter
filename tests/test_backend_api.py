@@ -305,3 +305,22 @@ def test_admin_auth_security_and_feedback_workflow(tmp_path: Path):
         assert client.get("/api/admin/stats", headers=headers).status_code == 401
 
     ctx["database"].engine.dispose()
+
+
+def test_cors_origins_parses_comma_separated_and_json(monkeypatch):
+    """Settings.cors_origins must accept JSON arrays, comma-separated lists, and single URLs."""
+    from importlib.util import module_from_spec, spec_from_file_location
+
+    spec = spec_from_file_location("web_cfg_cors", WEB_BACKEND_DIR / "config.py")
+    cfg_mod = module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(cfg_mod)
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://app.workers.dev")
+    assert cfg_mod.Settings().cors_origins == ["https://app.workers.dev"]
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://app.workers.dev, http://localhost:3000")
+    assert cfg_mod.Settings().cors_origins == ["https://app.workers.dev", "http://localhost:3000"]
+
+    monkeypatch.setenv("CORS_ORIGINS", '["https://one.example", "https://two.example"]')
+    assert cfg_mod.Settings().cors_origins == ["https://one.example", "https://two.example"]

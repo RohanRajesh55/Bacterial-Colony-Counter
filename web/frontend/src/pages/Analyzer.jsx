@@ -1,10 +1,10 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import ImageUpload from "../components/ImageUpload";
 import ModelSelector from "../components/ModelSelector";
 import ResultsDisplay from "../components/ResultsDisplay";
 import Tutorial from "../components/Tutorial";
-import { predictColonies } from "../services/api";
+import { predictColonies, checkHealth } from "../services/api";
 
 // Helper function to convert file to base64 for persistent storage
 const fileToBase64 = (file) => {
@@ -43,6 +43,30 @@ function Analyzer() {
 
   const [previewUrl, setPreviewUrl] = useState(null);
   const [modelType, setModelType] = useState(settings.defaultModel || "yolo");
+  const modelTouchedRef = useRef(Boolean(settings.defaultModel));
+
+  const handleModelChange = useCallback((nextModel) => {
+    modelTouchedRef.current = true;
+    setModelType(nextModel);
+  }, []);
+
+  // Automatically fall back to Classic CV on deployments without loaded YOLO weights.
+  useEffect(() => {
+    if (modelTouchedRef.current) return;
+    let active = true;
+    checkHealth()
+      .then((health) => {
+        if (!active || modelTouchedRef.current) return;
+        const models = health?.models;
+        if (models && models.yolo !== "loaded" && models.classic === "loaded") {
+          setModelType("classic");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [showBoxes, setShowBoxes] = useState(
     settings.showBoundingBoxes !== undefined
       ? settings.showBoundingBoxes
@@ -310,7 +334,7 @@ function Analyzer() {
           />
 
           <div style={{ marginTop: "var(--spacing-lg)" }}>
-            <ModelSelector modelType={modelType} onModelChange={setModelType} />
+            <ModelSelector modelType={modelType} onModelChange={handleModelChange} />
           </div>
 
           {(modelType === "yolo" || modelType === "classic") && (
