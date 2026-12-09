@@ -8,6 +8,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      workbox: {
+        navigateFallbackDenylist: [/^\/api/, /^\/health/],
+      },
       manifest: {
         name: 'Bacterial Colony Counter',
         short_name: 'ColonyCounter',

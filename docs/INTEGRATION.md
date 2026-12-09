@@ -155,12 +155,18 @@ The repository ships a [render.yaml](../render.yaml) Blueprint targeting `web/ba
 
 ### Frontend on Cloudflare Workers Static Assets
 
+The repository includes [web/frontend/cloudflare.config.ts](../web/frontend/cloudflare.config.ts) (`notFoundHandling: "single-page-application"`, observability logs/traces enabled), [deploy-cloudflare.yml](../.github/workflows/deploy-cloudflare.yml), and an optional Worker API proxy [web/frontend/worker.js](../web/frontend/worker.js):
+
 1. Build the Vite SPA in `web/frontend/` with your live backend API URL:
    ```bash
    cd web/frontend
-   VITE_API_URL="https://<your-backend-host>/api" npm ci && VITE_API_URL="https://<your-backend-host>/api" npm run build
+   npm ci
+   VITE_API_URL="https://<your-backend-host>/api" npm run build
+   npx --yes cf@^1.0.0 deploy ./dist
    ```
-2. Deploy `web/frontend/dist` to Cloudflare Workers with SPA fallback (`not_found_handling: "single-page-application"`). When no YOLO weights are loaded on the backend, `/analyzer` automatically switches from YOLO to `Classic CV` based on `/health`.
+   (When using [deploy-cloudflare.yml](../.github/workflows/deploy-cloudflare.yml), set repository secrets `CLOUDFLARE_API_TOKEN` & `CLOUDFLARE_ACCOUNT_ID`, plus variables `CLOUDFLARE_DEPLOY=true` and `VITE_API_URL`.)
+2. Alternatively, if deploying [web/frontend/worker.js](../web/frontend/worker.js) in front of the static assets, leave `VITE_API_URL` unset and set `BACKEND_URL` on the Worker so `/api/*` and `/health` stream same-origin without CORS overhead.
+3. When no YOLO weights are loaded on the backend, `/analyzer` automatically switches from YOLO to `Classic CV` based on `/health`.
 
 ## 8. Contributor & Testing Commands
 

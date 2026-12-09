@@ -7,6 +7,7 @@ import AccessGate from "../components/AccessGate";
 import ModelSelector from "../components/ModelSelector";
 import ResultsDisplay from "../components/ResultsDisplay";
 import Analyzer from "../pages/Analyzer";
+import worker from "../../worker.js";
 
 describe("Frontend utilities and API config", () => {
   it("csvEscape neutralizes formula prefixes and quotes commas", () => {
@@ -111,5 +112,58 @@ describe("Analyzer model fallback", () => {
       const classicCard = screen.getByText("Classic CV").closest(".model-option");
       expect(classicCard?.className).toContain("selected");
     });
+  });
+});
+
+describe("Cloudflare Worker entrypoint", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("returns 503 JSON when BACKEND_URL is unset and serves static assets otherwise", async () => {
+    const assetsFetch = vi.fn(async () => new Response("<html>SPA</html>", { status: 200 }));
+    const env = { ASSETS: { fetch: assetsFetch }, BACKEND_URL: "" };
+
+    const healthResp = await worker.fetch(new Request("https://app.workers.dev/health"), env);
+    expect(healthResp.status).toBe(503);
+    const healthJson = await healthResp.json();
+    expect(healthJson.status).toBe("backend_unconfigured");
+
+    const apiResp = await worker.fetch(
+      new Request("https://app.workers.dev/api/predict", { method: "POST" }),
+      env
+    );
+    expect(apiResp.status).toBe(503);
+    const apiJson = await apiResp.json();
+    expect(apiJson.detail).toContain("BACKEND_URL");
+
+    const pageResp = await worker.fetch(new Request("https://app.workers.dev/analyzer"), env);
+    expect(pageResp.status).toBe(200);
+    expect(assetsFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("proxies /api/* requests to configured BACKEND_URL", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ total_count: 3 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    const env = {
+      ASSETS: { fetch: vi.fn() },
+      BACKEND_URL: "https://api.onrender.com/",
+    };
+
+    const resp = await worker.fetch(
+      new Request("https://app.workers.dev/api/history/?limit=5", {
+        headers: { Host: "app.workers.dev" },
+      }),
+      env
+    );
+
+    expect(resp.status).toBe(200);
+    expect(await resp.json()).toEqual({ total_count: 3 });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy.mock.calls[0][0]).toBe("https://api.onrender.com/api/history/?limit=5");
   });
 });

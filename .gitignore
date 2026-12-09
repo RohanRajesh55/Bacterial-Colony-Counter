@@ -79,6 +79,7 @@ yarn-error.log*
 .pnpm-debug.log*
 .expo/
 web/frontend/dist/
+.cloudflare/
 
 # IDEs
 .vscode/
