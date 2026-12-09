@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Switch, TouchableOpacity, ScrollView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { loadSensitivity, saveSensitivity, loadModelType, saveModelType, SENSITIVITY_LEVELS, MODEL_TYPES } from '../services/preferences';
 
 export default function SettingsScreen() {
     const { theme, isDark, toggleTheme } = useTheme();
@@ -9,6 +10,25 @@ export default function SettingsScreen() {
 
     const [notifications, setNotifications] = useState(true);
     const [sensitivity, setSensitivity] = useState('Medium');
+    const [modelType, setModelType] = useState('yolo');
+
+    // Load the saved detection preferences when the screen opens.
+    useEffect(() => {
+        loadSensitivity().then(setSensitivity);
+        loadModelType().then(setModelType);
+    }, []);
+
+    const cycleSensitivity = () => {
+        const next = SENSITIVITY_LEVELS[(SENSITIVITY_LEVELS.indexOf(sensitivity) + 1) % SENSITIVITY_LEVELS.length];
+        setSensitivity(next);
+        saveSensitivity(next);
+    };
+
+    const cycleModelType = () => {
+        const next = MODEL_TYPES[(MODEL_TYPES.indexOf(modelType) + 1) % MODEL_TYPES.length];
+        setModelType(next);
+        saveModelType(next);
+    };
 
     const SettingItem = ({ icon, title, value, type, onPress }) => (
         <TouchableOpacity 
@@ -83,7 +103,14 @@ export default function SettingsScreen() {
                         title="Model Sensitivity" 
                         value={sensitivity} 
                         type="select" 
-                        onPress={() => setSensitivity(s => s === 'Medium' ? 'High' : 'Medium')} 
+                        onPress={cycleSensitivity} 
+                    />
+                    <SettingItem 
+                        icon="layers" 
+                        title="Detection Model" 
+                        value={modelType.toUpperCase()} 
+                        type="select" 
+                        onPress={cycleModelType} 
                     />
                 </View>
             </View>
