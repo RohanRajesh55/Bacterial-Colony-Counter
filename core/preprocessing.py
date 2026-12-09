@@ -303,7 +303,7 @@ class PreprocessingPipeline:
             peaks = (dist_transform == dilated_dist) & (dist_transform > 0.05 * max_dist)
         else:
             peaks = np.zeros_like(dist_transform, dtype=bool)
-        sure_fg = np.uint8(peaks) * 255
+        sure_fg = (peaks.astype(np.uint8) * 255).astype(np.uint8)
 
         unknown = cv2.subtract(sure_bg, sure_fg)
         _, markers = cv2.connectedComponents(sure_fg)

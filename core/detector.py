@@ -75,7 +75,7 @@ class PetriDishDetector:
             h, w = gray.shape
             blurred = cv2.GaussianBlur(gray, (5, 5), 0)
 
-            median_val = float(np.median(blurred))
+            median_val = float(np.median(np.asarray(blurred, dtype=np.float32)))
             lower = int(max(0, 0.66 * median_val))
             upper = int(min(255, 1.33 * median_val))
             if upper <= lower:
