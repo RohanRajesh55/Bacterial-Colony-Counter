@@ -31,7 +31,7 @@
     "react-native-screens": "~4.16.0",
     "react-native-svg": "^15.15.1",
     "react-native-web": "^0.21.0",
-    "wonka": "^6.3.5"
+    "wonka": "^6.3.6"
   },
   "private": true,
   "devDependencies": {
